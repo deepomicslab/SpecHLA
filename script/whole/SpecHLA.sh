@@ -339,7 +339,7 @@ hla_ref=$db/ref/HLA_$hla.fa
 # A gene whose phasing fails (e.g. too many blocks to link) must not abort the
 # whole sample: skip it and continue, downstream annotation degrades its
 # missing alleles to "no_match".
-if ! $python_bin $dir/../phase_variants.py \
+if $python_bin $dir/../phase_variants.py \
   -o $outdir \
   -b $bam \
   -s $bfile \
@@ -364,9 +364,18 @@ if ! $python_bin $dir/../phase_variants.py \
   --trio ${trio:-None} \
   --db ${db}
 then
-    echo "WARNING: phasing of HLA_$hla failed, continue with the remaining genes."
-    echo
-    echo
+    # Successful exit, continue the loop.
+    :
+else
+    rc=$?
+    if [ $rc -eq 1 ]; then
+        echo "WARNING: phasing of HLA_$hla failed (exit code 1), continue with the remaining genes."
+        echo
+        echo
+    else
+        echo "ERROR: phasing of HLA_$hla failed with exit code $rc, aborting."
+        exit $rc
+    fi
 fi
 done
 # ##################################################################################################
